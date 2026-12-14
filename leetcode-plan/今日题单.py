@@ -18,7 +18,7 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent
 CSV_PATH = BASE / '进度打卡表.csv'
 SOLUTION = BASE.parent / 'solution'
-START = date(2026, 12, 21)
+START = date(2026, 12, 15)
 
 DONE = {'已通过'}
 REDO = {'需重做', '已放弃'}
@@ -138,8 +138,16 @@ def print_phase(rows, day):
     if not rs:
         print('近两周无计划任务。')
         return
+    week = rs[-1]['周次']
+    try:
+        week_no = int(week[1:])
+    except ValueError:
+        week_no = 0
+    if week_no % 2:
+        print(f'== 双周诊断（{week} 不是阶段末；完整阶段复盘在 W{week_no + 1} 周日）==')
+    else:
+        print(f'== 阶段复盘（{week} 阶段末，{lo} ~ {day.isoformat()}）==')
     done = [r for r in rs if r['状态'].strip() in DONE]
-    print(f'== 阶段复盘（{lo} ~ {day.isoformat()}）==')
     print(f'  题量：{len(done)}/{len(rs)}；独立完成 {sum(1 for r in done if r["是否独立完成"].strip() == "独立")} 题')
     errs = Counter(r['错误类型'].strip() for r in rs if r['错误类型'].strip())
     if errs:
@@ -162,9 +170,7 @@ def main():
     rows = load()
 
     if day < START:
-        left = (START - day).days
-        print(f'启动准备期：正式计划 {START} 开始，还有 {left} 天。')
-        print('  今天建议：做 1. 两数之和，并按报告 2.1 完成环境与打卡表熟悉。')
+        print(f'计划从 {START} 开始，该日期尚无任务。')
         return
 
     if a.weekly:
